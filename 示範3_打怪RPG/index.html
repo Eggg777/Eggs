@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打怪 RPG 進階版</title>
+  <style>
+    :root {
+      --bg: #111428;
+      --panel: #1d2442;
+      --panel-2: #283154;
+      --text: #f7f3dc;
+      --muted: #bac2df;
+      --gold: #ffd35b;
+      --green: #51d879;
+      --yellow: #ffd35b;
+      --red: #ff4c5f;
+      --blue: #65c8ff;
+      --purple: #b98cff;
+      --wood: #8b572a;
+      --wood-light: #d19655;
+      --shadow: rgba(0, 0, 0, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.025) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 2px, transparent 2px),
+        radial-gradient(circle at 18% 18%, rgba(101, 200, 255, 0.16), transparent 24rem),
+        radial-gradient(circle at 86% 26%, rgba(255, 76, 95, 0.15), transparent 22rem),
+        linear-gradient(135deg, #0b0d1b, var(--bg) 58%, #171025);
+      background-size: 28px 28px, 28px 28px, auto, auto, auto;
+      overflow-x: hidden;
+    }
+
+    button {
+      min-height: 44px;
+      border: 0;
+      border-bottom: 4px solid rgba(0, 0, 0, 0.28);
+      background: var(--blue);
+      color: #09111d;
+      font: 900 1rem "Microsoft JhengHei", sans-serif;
+      cursor: pointer;
+      box-shadow: 0 8px 0 rgba(0, 0, 0, 0.22);
+      transition: transform 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    .app {
+      width: min(1120px, calc(100% - 28px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 22px 0 34px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.9rem, 5.4vw, 4.1rem);
+      line-height: 1;
+      color: #fff5bd;
+      text-shadow: 4px 4px 0 #000, 0 0 18px rgba(255, 211, 91, 0.28);
+    }
+
+    .coins {
+      min-width: 132px;
+      padding: 10px 14px;
+      border: 3px solid #fff0a1;
+      background: #4b330e;
+      color: var(--gold);
+      font-weight: 900;
+      font-size: 1.35rem;
+      text-align: center;
+      box-shadow: 0 8px 0 rgba(0, 0, 0, 0.32);
+    }
+
+    .coins.bump {
+      animation: coinBump 0.28s ease;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .loading {
+      min-height: 64vh;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .loader {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 18px;
+      border: 8px solid rgba(255, 255, 255, 0.16);
+      border-top-color: var(--gold);
+      animation: spin 0.85s linear infinite;
+    }
+
+    .arena {
+      border: 4px solid rgba(255, 255, 255, 0.18);
+      background: linear-gradient(180deg, rgba(40, 49, 84, 0.96), rgba(17, 20, 40, 0.98));
+      box-shadow: 0 20px 40px var(--shadow);
+      overflow: hidden;
+    }
+
+    .arena.flash-good {
+      animation: flashGood 0.2s ease;
+    }
+
+    .arena.shake {
+      animation: shake 0.3s ease;
+    }
+
+    .stage-info {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .fighters {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: stretch;
+      gap: 14px;
+      padding: 18px;
+    }
+
+    .fighter {
+      min-height: 230px;
+      padding: 16px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      background: rgba(11, 13, 27, 0.58);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .vs {
+      display: grid;
+      place-items: center;
+      color: var(--red);
+      font-weight: 900;
+      font-size: clamp(1.9rem, 6vw, 3.5rem);
+      text-shadow: 3px 3px 0 #000;
+    }
+
+    .avatar {
+      display: grid;
+      place-items: center;
+      min-height: 104px;
+      font-size: clamp(4.1rem, 13vw, 7.3rem);
+      filter: drop-shadow(0 12px 0 rgba(0, 0, 0, 0.22));
+    }
+
+    .name {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #fff5bd;
+      text-align: center;
+    }
+
+    .desc {
+      min-height: 42px;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .hp-row {
+      margin-top: 12px;
+    }
+
+    .hp-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.92rem;
+    }
+
+    .hpbar {
+      height: 22px;
+      border: 3px solid #111;
+      background: #2b1820;
+      overflow: hidden;
+    }
+
+    .hpfill {
+      width: 100%;
+      height: 100%;
+      background: var(--green);
+      transition: width 0.28s ease, background 0.2s ease;
+    }
+
+    .hpfill.mid {
+      background: var(--yellow);
+    }
+
+    .hpfill.low {
+      background: var(--red);
+      animation: pulse 0.55s ease infinite alternate;
+    }
+
+    .question-panel {
+      margin: 0 18px 18px;
+      padding: 18px;
+      border: 4px solid rgba(255, 211, 91, 0.68);
+      background: #10182f;
+    }
+
+    .question {
+      min-height: 64px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      color: #fff5bd;
+      font-weight: 900;
+      font-size: clamp(1.2rem, 3.8vw, 2rem);
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .source-note {
+      margin: -6px 0 14px;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-align: center;
+    }
+
+    .source-note strong {
+      color: var(--gold);
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .answer {
+      min-height: 58px;
+      padding: 10px 12px;
+      background: #f7f3dc;
+      color: #171025;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    .message {
+      min-height: 42px;
+      margin-top: 12px;
+      color: var(--gold);
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .inventory-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px 18px;
+      border-top: 2px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .bag-summary {
+      color: var(--muted);
+      font-weight: 800;
+      line-height: 1.7;
+    }
+
+    .bag-button {
+      background: var(--gold);
+    }
+
+    .critical {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      color: var(--red);
+      font-size: clamp(3rem, 14vw, 8rem);
+      font-weight: 900;
+      text-shadow: 5px 5px 0 #000, 0 0 30px rgba(255, 76, 95, 0.9);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .critical.show {
+      display: grid;
+      animation: criticalFlash 0.7s ease forwards;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(0, 0, 0, 0.64);
+      z-index: 30;
+    }
+
+    .modal.show {
+      display: grid;
+    }
+
+    .modal-box {
+      width: min(620px, 100%);
+      padding: 22px;
+      border: 4px solid rgba(255, 255, 255, 0.2);
+      background: var(--panel);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+    }
+
+    .modal-box h2 {
+      margin: 0 0 14px;
+      color: var(--gold);
+      font-size: clamp(1.8rem, 7vw, 3rem);
+      text-shadow: 3px 3px 0 #000;
+    }
+
+    .shop-box {
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.1), transparent 24%, rgba(0, 0, 0, 0.08) 60%, transparent),
+        linear-gradient(135deg, var(--wood), #5a3218);
+    }
+
+    .shop-grid,
+    .bag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .item-card {
+      min-height: 170px;
+      padding: 14px;
+      border: 3px solid rgba(255, 236, 177, 0.44);
+      background: rgba(255, 244, 205, 0.92);
+      color: #1b120a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .item-name {
+      font-size: 1.2rem;
+      font-weight: 900;
+    }
+
+    .item-effect {
+      color: #49301b;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    .item-card button {
+      background: var(--gold);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .danger-screen {
+      min-height: 72vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      border: 5px solid #ffb2ba;
+      background: linear-gradient(135deg, #6d0612, #21030a);
+      text-align: center;
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.38);
+    }
+
+    .end-card {
+      width: min(560px, 100%);
+    }
+
+    .end-card h2 {
+      margin: 0 0 14px;
+      color: #fff5bd;
+      font-size: clamp(2.2rem, 9vw, 4.6rem);
+      text-shadow: 4px 4px 0 #000;
+    }
+
+    .end-card p {
+      margin: 8px 0;
+      color: #fff;
+      font-size: 1.24rem;
+      font-weight: 800;
+      line-height: 1.6;
+    }
+
+    .end-card button {
+      margin-top: 18px;
+      min-width: 170px;
+      background: var(--gold);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes coinBump {
+      50% { transform: translateY(-5px) scale(1.08); }
+    }
+
+    @keyframes pulse {
+      to { filter: brightness(1.45); }
+    }
+
+    @keyframes flashGood {
+      50% { box-shadow: 0 0 0 8px rgba(81, 216, 121, 0.38), 0 20px 40px var(--shadow); }
+    }
+
+    @keyframes shake {
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    @keyframes criticalFlash {
+      0% { opacity: 0; transform: scale(0.6); background: rgba(255, 76, 95, 0); }
+      30% { opacity: 1; transform: scale(1.08); background: rgba(255, 76, 95, 0.25); }
+      100% { opacity: 0; transform: scale(1.25); background: rgba(255, 76, 95, 0); }
+    }
+
+    @media (max-width: 780px) {
+      .app {
+        width: min(100% - 18px, 620px);
+        padding-top: 14px;
+      }
+
+      .topbar,
+      .stage-info,
+      .inventory-bar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .fighters {
+        grid-template-columns: 1fr;
+      }
+
+      .vs {
+        min-height: 40px;
+      }
+
+      .answers,
+      .shop-grid,
+      .bag-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .map-back {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 40;
+      min-height: 42px;
+      padding: 9px 13px;
+      border: 2px solid #fff0a1;
+      background: rgba(17, 20, 40, 0.92);
+      color: #fff5bd;
+      font: 900 0.98rem "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+      text-decoration: none;
+      box-shadow: 0 8px 18px var(--shadow);
+    }
+
+    .map-back:hover {
+      background: var(--blue);
+      color: #09111d;
+    }
+  </style>
+</head>
+<body>
+  <a class="map-back" href="../大冒險地圖/index.html">← 回到大地圖</a>
+  <main class="app">
+    <div class="topbar">
+      <h1>打怪 RPG 進階版</h1>
+      <div class="coins" id="coins">💰 0</div>
+    </div>
+
+    <section class="screen loading active" id="loadingScreen">
+      <div>
+        <div class="loader"></div>
+        <h2>讀取題庫中...</h2>
+        <p id="loadNote">正在從 Google Sheets 取得 CSV</p>
+      </div>
+    </section>
+
+    <section class="screen" id="battleScreen">
+      <div class="arena" id="arena">
+        <div class="stage-info">
+          <span id="stageText">第 1 關</span>
+          <span id="statsText">答對 0 題｜藥水 0 瓶</span>
+        </div>
+
+        <div class="fighters">
+          <div class="fighter">
+            <div>
+              <div class="avatar">🧙</div>
+              <div class="name">我方巫師</div>
+              <div class="desc">用知識施法，答對就攻擊。</div>
+            </div>
+            <div class="hp-row">
+              <div class="hp-label"><span>HP</span><span id="playerHpText">100 / 100</span></div>
+              <div class="hpbar"><div class="hpfill" id="playerHpFill"></div></div>
+            </div>
+          </div>
+
+          <div class="vs">VS</div>
+
+          <div class="fighter">
+            <div>
+              <div class="avatar" id="monsterIcon">🐹</div>
+              <div class="name" id="monsterName">吉伊卡哇</div>
+              <div class="desc" id="monsterDesc">雖然膽小但很努力，屬於新手關卡角色。</div>
+            </div>
+            <div class="hp-row">
+              <div class="hp-label"><span>HP</span><span id="monsterHpText">80 / 80</span></div>
+              <div class="hpbar"><div class="hpfill" id="monsterHpFill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="question-panel">
+          <div class="question" id="questionText">題目</div>
+          <div class="source-note" id="sourceNote">題庫載入中</div>
+          <div class="answers" id="answers"></div>
+          <div class="message" id="message"></div>
+        </div>
+
+        <div class="inventory-bar">
+          <div class="bag-summary" id="bagSummary">🧪 0　💎 0　🛡 0</div>
+          <button class="bag-button" type="button" id="openBagBtn">🎒 背包</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="gameOverScreen">
+      <div class="danger-screen">
+        <div class="end-card">
+          <h2>GAME OVER</h2>
+          <p>巫師倒下了。重新整理魔法書，再挑戰一次！</p>
+          <button type="button" id="gameOverRestart">重新開始</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="clearScreen">
+      <div class="danger-screen" style="background: linear-gradient(135deg, #17472e, #10182f); border-color: #a7ffd0;">
+        <div class="end-card">
+          <h2>通關成功</h2>
+          <p id="clearCorrect">答對題數：0</p>
+          <p id="clearCoins">剩餘金幣：0</p>
+          <p id="clearPotions">用了藥水：0 瓶</p>
+          <button type="button" id="clearRestart">重新挑戰</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="critical" id="critical">CRITICAL!</div>
+
+  <div class="modal" id="shopModal">
+    <div class="modal-box shop-box">
+      <h2>商店</h2>
+      <p id="shopNote">擊敗怪物獲得獎勵，可以補給後再前進。</p>
+      <div class="shop-grid" id="shopGrid"></div>
+      <div class="modal-actions">
+        <button type="button" id="nextStageBtn">前往下一關</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="bagModal">
+    <div class="modal-box">
+      <h2>🎒 背包</h2>
+      <div class="bag-grid" id="bagGrid"></div>
+      <div class="modal-actions">
+        <button type="button" id="closeBagBtn">回到戰鬥</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRL_dqkuSX1GVuU8FRy_B_7ZglwLm8WNWvc0x1TyOFEdBlm9KxAZopEBPqIhw5VggBXMEudTvkE5YYB/pub?output=csv";
+
+    const FALLBACK_QUESTIONS = [
+      { question: "「三顧茅廬」的意思最接近哪一項？", options: ["誠心邀請賢才", "三次搬家", "修理房屋", "在草地休息"], answer: "誠心邀請賢才" },
+      { question: "下列哪一個是唐代詩人？", options: ["李白", "蘇軾", "曹操", "鄭成功"], answer: "李白" },
+      { question: "「亡羊補牢」強調的是什麼？", options: ["及時補救", "放棄努力", "養羊方法", "事前慶祝"], answer: "及時補救" },
+      { question: "臺灣位於哪一個大洋西側？", options: ["太平洋", "印度洋", "大西洋", "北冰洋"], answer: "太平洋" },
+      { question: "水的化學式是？", options: ["H2O", "CO2", "O2", "NaCl"], answer: "H2O" },
+      { question: "「比喻自欺欺人」是哪個成語？", options: ["掩耳盜鈴", "畫龍點睛", "一箭雙鵰", "守株待兔"], answer: "掩耳盜鈴" },
+      { question: "中國第一個統一王朝是？", options: ["秦", "唐", "宋", "清"], answer: "秦" },
+      { question: "下列哪一個是動詞？", options: ["奔跑", "美麗", "桌子", "今天"], answer: "奔跑" }
+    ];
+
+    const MONSTERS = [
+      { icon: "🐹", name: "吉伊卡哇", hp: 80, desc: "雖然膽小但很努力，屬於新手關卡角色。" },
+      { icon: "🐱", name: "小八貓", hp: 120, desc: "比較冷靜機智，生存能力比吉伊卡哇高。" },
+      { icon: "🐰", name: "兔兔", hp: 160, desc: "行動力超強、攻擊感高，難度開始提升。" },
+      { icon: "🍜", name: "栗子饅頭", hp: 220, desc: "成熟穩重又神秘，給人中後期強敵感。" },
+      { icon: "⚔️", name: "海獺勇者", hp: 350, desc: "戰力天花板級角色，適合當最終魔王。" }
+    ];
+
+    const SHOP_ITEMS = [
+      { key: "potion", icon: "🧪", name: "紅藥水", effect: "補 50 HP，戰鬥中也能用。", price: 30 },
+      { key: "crystal", icon: "💎", name: "攻擊水晶", effect: "下一題答對暴擊，怪物 -50 HP。", price: 40 },
+      { key: "charm", icon: "🛡", name: "救命符", effect: "HP 歸零自動復活，剩 1 滴 HP。", price: 80 }
+    ];
+
+    const state = {
+      questions: [],
+      stage: 0,
+      playerHp: 100,
+      monsterHp: 0,
+      coins: 0,
+      correct: 0,
+      potionsUsed: 0,
+      inventory: { potion: 0, crystal: 0, charm: 0 },
+      currentQuestion: null,
+      questionSource: "題庫載入中",
+      firstQuestionPreview: "",
+      loadError: "",
+      locked: false,
+      diedAtOneHp: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const screens = {
+      loading: $("loadingScreen"),
+      battle: $("battleScreen"),
+      gameOver: $("gameOverScreen"),
+      clear: $("clearScreen")
+    };
+
+    function shuffle(items) {
+      const copied = [...items];
+      for (let i = copied.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copied[i], copied[j]] = [copied[j], copied[i]];
+      }
+      return copied;
+    }
+
+    function showScreen(name) {
+      Object.values(screens).forEach((screen) => screen.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    async function loadQuestions() {
+      showScreen("loading");
+      $("loadNote").textContent = "正在從 Google Sheets 取得 CSV";
+      try {
+        const freshUrl = `${CSV_URL}&t=${Date.now()}`;
+        const response = await fetch(freshUrl, { cache: "no-store", mode: "cors" });
+        if (!response.ok) throw new Error("CSV response failed");
+        const text = await response.text();
+        const parsed = parseCsvQuestions(text);
+        if (parsed.length === 0) throw new Error("CSV has no valid questions");
+        state.questions = parsed;
+        state.questionSource = `Google Sheets CSV：已載入 ${parsed.length} 題`;
+        state.firstQuestionPreview = parsed[0].question;
+        state.loadError = "";
+        $("loadNote").textContent = `已讀取 ${parsed.length} 題`;
+      } catch (error) {
+        const reason = error && error.message ? error.message : String(error);
+        console.error("CSV load failed:", error);
+        state.questions = FALLBACK_QUESTIONS;
+        state.questionSource = `內建備用題庫：CSV 讀取失敗，已載入 ${FALLBACK_QUESTIONS.length} 題`;
+        state.firstQuestionPreview = FALLBACK_QUESTIONS[0].question;
+        state.loadError = reason;
+        $("loadNote").textContent = `CSV 讀取失敗：${reason}。已改用內建範例題庫`;
+      }
+      window.setTimeout(startGame, 550);
+    }
+
+    function parseCsvQuestions(csv) {
+      const rows = parseCsvRows(csv).filter((row) => row.some((cell) => cell.trim() !== ""));
+      const dataRows = rows.slice(1);
+      return dataRows.map((row) => {
+        const question = (row[0] || "").trim();
+        const values = row.slice(1, 5).map((cell) => (cell || "").trim()).filter((cell) => cell && cell !== "空");
+        const answer = values[0];
+        return { question, options: values, answer };
+      }).filter((item) => item.question && item.answer && item.options.length >= 2);
+    }
+
+    function parseCsvRows(csv) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+      for (let i = 0; i < csv.length; i++) {
+        const char = csv[i];
+        const next = csv[i + 1];
+        if (char === '"' && inQuotes && next === '"') {
+          cell += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          row.push(cell);
+          cell = "";
+        } else if ((char === "\n" || char === "\r") && !inQuotes) {
+          if (char === "\r" && next === "\n") i++;
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+      row.push(cell);
+      rows.push(row);
+      return rows;
+    }
+
+    function startGame() {
+      state.stage = 0;
+      state.playerHp = 100;
+      state.coins = 0;
+      state.correct = 0;
+      state.potionsUsed = 0;
+      state.inventory = { potion: 0, crystal: 0, charm: 0 };
+      state.diedAtOneHp = false;
+      $("shopModal").classList.remove("show");
+      $("bagModal").classList.remove("show");
+      startStage();
+    }
+
+    function startStage() {
+      const monster = MONSTERS[state.stage];
+      state.monsterHp = monster.hp;
+      state.locked = false;
+      state.diedAtOneHp = state.playerHp === 1;
+      showScreen("battle");
+      nextQuestion();
+      render();
+      setMessage(`第 ${state.stage + 1} 關開始！`);
+    }
+
+    function nextQuestion() {
+      const pool = state.questions.length ? state.questions : FALLBACK_QUESTIONS;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      const wrongOptions = picked.options.filter((option) => option !== picked.answer);
+      const options = [picked.answer, ...shuffle(wrongOptions).slice(0, 3)];
+      state.currentQuestion = {
+        question: picked.question,
+        answer: picked.answer,
+        options
+      };
+      while (state.currentQuestion.options.length < 4) {
+        const fallback = shuffle(FALLBACK_QUESTIONS)[0].options[0];
+        if (!state.currentQuestion.options.includes(fallback)) state.currentQuestion.options.push(fallback);
+      }
+      state.currentQuestion.options = shuffle(state.currentQuestion.options);
+      renderQuestion();
+    }
+
+    function render() {
+      const monster = MONSTERS[state.stage];
+      $("stageText").textContent = `第 ${state.stage + 1} 關 / 5`;
+      $("statsText").textContent = `答對 ${state.correct} 題｜藥水 ${state.potionsUsed} 瓶`;
+      $("monsterIcon").textContent = monster.icon;
+      $("monsterName").textContent = monster.name;
+      $("monsterDesc").textContent = monster.desc;
+      updateCoins(0);
+      updateHp("player", state.playerHp, 100);
+      updateHp("monster", state.monsterHp, monster.hp);
+      renderBagSummary();
+      renderShop();
+      renderBag();
+    }
+
+    function renderQuestion() {
+      $("questionText").textContent = state.currentQuestion.question;
+      const errorText = state.loadError ? `｜錯誤：${escapeHtml(state.loadError)}` : "";
+      $("sourceNote").innerHTML = `<strong>${state.questionSource}</strong>｜第一題預覽：${escapeHtml(state.firstQuestionPreview)}${errorText}`;
+      $("answers").innerHTML = "";
+      state.currentQuestion.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.type = "button";
+        button.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+        button.addEventListener("click", () => answer(option));
+        $("answers").appendChild(button);
+      });
+    }
+
+    function answer(option) {
+      if (state.locked) return;
+      state.locked = true;
+      const correct = option === state.currentQuestion.answer;
+      setButtonsDisabled(true);
+      if (correct) {
+        const hasCritical = state.inventory.crystal > 0;
+        const damage = hasCritical ? 50 : 25;
+        if (hasCritical) {
+          state.inventory.crystal -= 1;
+          showCritical();
+        }
+        state.monsterHp = Math.max(0, state.monsterHp - damage);
+        state.correct += 1;
+        updateCoins(5);
+        $("arena").classList.remove("flash-good");
+        void $("arena").offsetWidth;
+        $("arena").classList.add("flash-good");
+        setMessage(`答對！巫師攻擊 -${damage} HP，獲得 5 金幣。`);
+        render();
+        window.setTimeout(() => {
+          if (state.monsterHp <= 0) {
+            defeatMonster();
+          } else {
+            state.locked = false;
+            setButtonsDisabled(false);
+            nextQuestion();
+          }
+        }, hasCritical ? 850 : 450);
+        return;
+      }
+
+      state.playerHp = Math.max(0, state.playerHp - 25);
+      $("arena").classList.remove("shake");
+      void $("arena").offsetWidth;
+      $("arena").classList.add("shake");
+      setMessage(`答錯！正確答案是「${state.currentQuestion.answer}」。`);
+      render();
+      window.setTimeout(() => {
+        handleDeathOrContinue();
+      }, 2000);
+    }
+
+    function handleDeathOrContinue() {
+      if (state.playerHp > 0) {
+        state.locked = false;
+        setButtonsDisabled(false);
+        nextQuestion();
+        return;
+      }
+
+      if (state.inventory.charm > 0) {
+        state.inventory.charm -= 1;
+        state.playerHp = 1;
+        state.diedAtOneHp = true;
+        setMessage("救命符發動！HP 回到 1，繼續戰鬥。");
+        render();
+        window.setTimeout(() => {
+          state.locked = false;
+          setButtonsDisabled(false);
+          nextQuestion();
+        }, 1200);
+        return;
+      }
+
+      if (!state.diedAtOneHp) {
+        state.playerHp = 1;
+        state.diedAtOneHp = true;
+        setMessage("沒有救命符，重來本關！HP 只剩 1。");
+        window.setTimeout(startStage, 1500);
+        return;
+      }
+
+      showScreen("gameOver");
+    }
+
+    function defeatMonster() {
+      const loot = randomInt(20, 50);
+      updateCoins(loot);
+      setMessage(`擊敗 ${MONSTERS[state.stage].name}！額外獲得 ${loot} 金幣。`);
+      render();
+      window.setTimeout(() => {
+        if (state.stage === MONSTERS.length - 1) {
+          showClear();
+        } else {
+          $("shopNote").textContent = `擊敗 ${MONSTERS[state.stage].name}，獲得 ${loot} 金幣。`;
+          $("shopModal").classList.add("show");
+        }
+      }, 850);
+    }
+
+    function showClear() {
+      localStorage.setItem("cert_warrior", "true");
+      $("clearCorrect").textContent = `答對題數：${state.correct}`;
+      $("clearCoins").textContent = `剩餘金幣：${state.coins}`;
+      $("clearPotions").textContent = `用了藥水：${state.potionsUsed} 瓶`;
+      showScreen("clear");
+    }
+
+    function buyItem(key) {
+      const item = SHOP_ITEMS.find((entry) => entry.key === key);
+      if (!item || state.coins < item.price) return;
+      updateCoins(-item.price);
+      state.inventory[key] += 1;
+      render();
+    }
+
+    function usePotion() {
+      if (state.inventory.potion <= 0 || state.playerHp >= 100) return;
+      state.inventory.potion -= 1;
+      state.potionsUsed += 1;
+      state.playerHp = Math.min(100, state.playerHp + 50);
+      setMessage("使用紅藥水，HP +50。");
+      render();
+    }
+
+    function renderShop() {
+      $("shopGrid").innerHTML = "";
+      SHOP_ITEMS.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML = `
+          <div>
+            <div class="item-name">${item.icon} ${item.name}</div>
+            <div class="item-effect">${item.effect}</div>
+          </div>
+          <button type="button" ${state.coins < item.price ? "disabled" : ""}>${item.price} 金幣購買</button>
+        `;
+        card.querySelector("button").addEventListener("click", () => buyItem(item.key));
+        $("shopGrid").appendChild(card);
+      });
+    }
+
+    function renderBag() {
+      $("bagGrid").innerHTML = "";
+      SHOP_ITEMS.forEach((item) => {
+        const count = state.inventory[item.key];
+        const card = document.createElement("div");
+        card.className = "item-card";
+        const canUse = item.key === "potion" && count > 0 && state.playerHp < 100;
+        card.innerHTML = `
+          <div>
+            <div class="item-name">${item.icon} ${item.name} x ${count}</div>
+            <div class="item-effect">${item.effect}</div>
+          </div>
+          <button type="button" ${canUse ? "" : "disabled"}>${item.key === "potion" ? "使用" : "自動生效"}</button>
+        `;
+        if (item.key === "potion") card.querySelector("button").addEventListener("click", usePotion);
+        $("bagGrid").appendChild(card);
+      });
+    }
+
+    function renderBagSummary() {
+      $("bagSummary").textContent = `🧪 ${state.inventory.potion}　💎 ${state.inventory.crystal}　🛡 ${state.inventory.charm}`;
+    }
+
+    function updateHp(type, value, max) {
+      const fill = $(`${type}HpFill`);
+      const text = $(`${type}HpText`);
+      const percent = Math.max(0, Math.min(100, (value / max) * 100));
+      fill.style.width = `${percent}%`;
+      fill.classList.toggle("mid", percent < 50 && percent >= 20);
+      fill.classList.toggle("low", percent < 20);
+      text.textContent = `${value} / ${max}`;
+    }
+
+    function updateCoins(delta) {
+      if (delta !== 0) {
+        state.coins = Math.max(0, state.coins + delta);
+        $("coins").classList.remove("bump");
+        void $("coins").offsetWidth;
+        $("coins").classList.add("bump");
+      }
+      $("coins").textContent = `💰 ${state.coins}`;
+    }
+
+    function setMessage(text) {
+      $("message").textContent = text;
+    }
+
+    function setButtonsDisabled(disabled) {
+      document.querySelectorAll(".answer").forEach((button) => {
+        button.disabled = disabled;
+      });
+    }
+
+    function showCritical() {
+      $("critical").classList.remove("show");
+      void $("critical").offsetWidth;
+      $("critical").classList.add("show");
+      window.setTimeout(() => $("critical").classList.remove("show"), 720);
+    }
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    $("openBagBtn").addEventListener("click", () => {
+      renderBag();
+      $("bagModal").classList.add("show");
+    });
+    $("closeBagBtn").addEventListener("click", () => $("bagModal").classList.remove("show"));
+    $("nextStageBtn").addEventListener("click", () => {
+      $("shopModal").classList.remove("show");
+      state.stage += 1;
+      startStage();
+    });
+    $("gameOverRestart").addEventListener("click", loadQuestions);
+    $("clearRestart").addEventListener("click", loadQuestions);
+
+    loadQuestions();
+  </script>
+</body>
+</html>

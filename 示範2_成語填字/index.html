@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>成語填字</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&display=swap");
+
+    :root {
+      --paper: #f4e5bd;
+      --paper-deep: #e3c989;
+      --ink: #231710;
+      --muted: #795d3b;
+      --red: #b9231f;
+      --red-deep: #7d1714;
+      --green: #2d8d54;
+      --wood: #e8c37e;
+      --wood-dark: #a76f2c;
+      --shadow: rgba(87, 49, 19, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font-family: "Noto Serif TC", "PMingLiU", serif;
+      background:
+        linear-gradient(rgba(120, 83, 36, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 83, 36, 0.045) 1px, transparent 1px),
+        radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.42), transparent 22rem),
+        radial-gradient(circle at 86% 72%, rgba(155, 75, 34, 0.13), transparent 26rem),
+        var(--paper);
+      background-size: 22px 22px, 22px 22px, auto, auto, auto;
+      overflow-x: hidden;
+    }
+
+    .page {
+      width: min(1040px, calc(100% - 28px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 26px 0 34px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid rgba(125, 23, 20, 0.28);
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--red-deep);
+      font-size: clamp(2.4rem, 7vw, 5.2rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .status {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .status span {
+      min-height: 38px;
+      padding: 7px 12px;
+      border: 1px solid rgba(125, 23, 20, 0.3);
+      background: rgba(255, 248, 226, 0.72);
+      box-shadow: 0 5px 16px var(--shadow);
+    }
+
+    .board {
+      margin-top: 24px;
+      padding: clamp(18px, 4vw, 34px);
+      border: 2px solid rgba(125, 23, 20, 0.38);
+      background:
+        linear-gradient(135deg, rgba(255, 248, 226, 0.72), rgba(225, 195, 126, 0.36)),
+        repeating-linear-gradient(115deg, rgba(94, 55, 23, 0.035) 0 7px, transparent 7px 15px);
+      box-shadow: 0 20px 42px var(--shadow);
+    }
+
+    .idiom-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(8px, 2.2vw, 18px);
+      min-height: 140px;
+      margin: 8px 0 24px;
+      flex-wrap: wrap;
+    }
+
+    .char-box,
+    .slot {
+      display: grid;
+      place-items: center;
+      width: clamp(62px, 15vw, 108px);
+      aspect-ratio: 1;
+      font-size: clamp(2.6rem, 9vw, 5.4rem);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .char-box {
+      color: var(--ink);
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.48);
+    }
+
+    .slot {
+      position: relative;
+      border: 3px solid var(--red);
+      background:
+        linear-gradient(45deg, transparent calc(50% - 1px), rgba(185, 35, 31, 0.42) calc(50% - 1px), rgba(185, 35, 31, 0.42) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(-45deg, transparent calc(50% - 1px), rgba(185, 35, 31, 0.42) calc(50% - 1px), rgba(185, 35, 31, 0.42) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(90deg, transparent calc(50% - 1px), rgba(185, 35, 31, 0.38) calc(50% - 1px), rgba(185, 35, 31, 0.38) calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(0deg, transparent calc(50% - 1px), rgba(185, 35, 31, 0.38) calc(50% - 1px), rgba(185, 35, 31, 0.38) calc(50% + 1px), transparent calc(50% + 1px)),
+        rgba(255, 247, 222, 0.82);
+      color: rgba(125, 23, 20, 0.28);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    .slot.drag-over {
+      transform: translateY(-4px);
+      box-shadow: 0 0 0 5px rgba(185, 35, 31, 0.16);
+    }
+
+    .slot.filled {
+      color: var(--red);
+      background-color: rgba(255, 239, 190, 0.92);
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.48);
+    }
+
+    .slot.wrong {
+      animation: wrongFlash 0.2s ease;
+    }
+
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .tile {
+      display: grid;
+      place-items: center;
+      min-height: 64px;
+      border: 2px solid rgba(96, 52, 16, 0.48);
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.12), transparent 28%, rgba(132, 76, 28, 0.1) 64%, transparent),
+        linear-gradient(135deg, #f0d598, var(--wood));
+      box-shadow: inset 0 0 0 1px rgba(255, 247, 222, 0.45), 0 8px 16px var(--shadow);
+      color: #20130d;
+      font: 900 clamp(1.85rem, 5.6vw, 3rem) "Noto Serif TC", "PMingLiU", serif;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.16s ease, opacity 0.16s ease, border-color 0.16s ease;
+    }
+
+    .tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--red);
+    }
+
+    .tile.dragging,
+    .tile.pointer-dragging {
+      opacity: 0.58;
+    }
+
+    .tile.correct {
+      background: linear-gradient(135deg, #51b978, var(--green));
+      border-color: #1e6a3d;
+      color: #fff9df;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .tile.wrong {
+      animation: wrongFlash 0.2s ease;
+    }
+
+    .floating-tile {
+      position: fixed;
+      z-index: 20;
+      pointer-events: none;
+      width: 74px;
+      height: 64px;
+      transform: translate(-50%, -50%);
+      opacity: 0.92;
+    }
+
+    .feedback {
+      display: none;
+      margin-top: 22px;
+      padding: 18px;
+      border-left: 6px solid var(--red);
+      background: rgba(255, 248, 226, 0.78);
+      box-shadow: 0 8px 20px var(--shadow);
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback h2 {
+      margin: 0 0 8px;
+      color: var(--green);
+      font-size: clamp(1.7rem, 6vw, 2.7rem);
+      line-height: 1.1;
+    }
+
+    .feedback p {
+      margin: 0 0 16px;
+      color: var(--ink);
+      font-size: 1.12rem;
+      line-height: 1.7;
+    }
+
+    button {
+      min-height: 46px;
+      padding: 10px 18px;
+      border: 2px solid var(--red-deep);
+      background: var(--red);
+      color: #fff7df;
+      font: 700 1.05rem "Noto Serif TC", serif;
+      cursor: pointer;
+      box-shadow: 0 8px 16px var(--shadow);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: #d03730;
+    }
+
+    .result {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 22px;
+      background: rgba(80, 47, 18, 0.36);
+      backdrop-filter: blur(3px);
+      z-index: 30;
+    }
+
+    .result.show {
+      display: grid;
+    }
+
+    .result-box {
+      width: min(460px, 100%);
+      padding: 34px 28px;
+      border: 3px solid var(--red);
+      background:
+        linear-gradient(rgba(120, 83, 36, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 83, 36, 0.05) 1px, transparent 1px),
+        #fff2ca;
+      background-size: 18px 18px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(83, 47, 18, 0.38);
+    }
+
+    .result-box h2 {
+      margin: 0 0 12px;
+      color: var(--red-deep);
+      font-size: clamp(2rem, 9vw, 4rem);
+      line-height: 1;
+    }
+
+    .result-box p {
+      margin: 0 0 22px;
+      color: var(--ink);
+      font-size: 1.18rem;
+      line-height: 1.6;
+    }
+
+    @keyframes wrongFlash {
+      0%, 100% {
+        filter: none;
+        transform: translateX(0);
+      }
+      50% {
+        filter: drop-shadow(0 0 12px rgba(185, 35, 31, 0.8));
+        transform: translateX(5px);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100% - 20px, 620px);
+        padding-top: 18px;
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .status {
+        justify-content: flex-start;
+      }
+
+      .board {
+        padding: 16px 12px 20px;
+      }
+
+      .idiom-row {
+        min-height: 112px;
+      }
+
+      .tiles {
+        grid-template-columns: repeat(5, minmax(48px, 1fr));
+        gap: 8px;
+      }
+
+      .tile {
+        min-height: 54px;
+      }
+    }
+    .map-back {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 40;
+      min-height: 42px;
+      padding: 9px 13px;
+      border: 2px solid var(--red-deep);
+      background: rgba(255, 248, 226, 0.94);
+      color: var(--red-deep);
+      font: 700 0.98rem "Noto Serif TC", "PMingLiU", serif;
+      text-decoration: none;
+      box-shadow: 0 8px 18px var(--shadow);
+    }
+
+    .map-back:hover {
+      background: var(--red);
+      color: #fff7df;
+    }
+  </style>
+</head>
+<body>
+  <a class="map-back" href="../大冒險地圖/index.html">← 回到大地圖</a>
+  <main class="page">
+    <header>
+      <h1>成語填字</h1>
+      <div class="status" aria-live="polite">
+        <span id="roundText">第 1 / 5 題</span>
+        <span id="scoreText">答對 0 題</span>
+      </div>
+    </header>
+
+    <section class="board" aria-label="成語填字遊戲">
+      <div class="idiom-row" id="idiomRow"></div>
+      <div class="tiles" id="tiles"></div>
+
+      <div class="feedback" id="feedback">
+        <h2>✓ 答對！</h2>
+        <p id="meaning"></p>
+        <button type="button" id="nextBtn">下一題</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="result" id="result">
+    <div class="result-box" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <h2 id="resultTitle">完成挑戰</h2>
+      <p id="resultText">總成績：5 / 5</p>
+      <button type="button" id="restartBtn">重新挑戰</button>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { 成語: "一鳴驚人", 缺字: [1, 2], 答案: ["鳴", "驚"], 意思: "比喻平時默默無聞，突然有驚人表現。" },
+      { 成語: "風花雪月", 缺字: [1, 3], 答案: ["花", "月"], 意思: "原指四時景色，後比喻浮華空洞的詩文。" },
+      { 成語: "三番五次", 缺字: [1, 3], 答案: ["番", "次"], 意思: "形容次數很多。" },
+      { 成語: "一字千金", 缺字: [1, 3], 答案: ["字", "金"], 意思: "形容文字價值極高。" },
+      { 成語: "畫龍點睛", 缺字: [1, 3], 答案: ["龍", "睛"], 意思: "比喻在關鍵處點明要旨，使內容更生動傳神。" },
+      { 成語: "亡羊補牢", 缺字: [1, 3], 答案: ["羊", "牢"], 意思: "比喻出了差錯後及時補救，仍可避免更大的損失。" },
+      { 成語: "井底之蛙", 缺字: [0, 3], 答案: ["井", "蛙"], 意思: "比喻見識狹小的人。" },
+      { 成語: "守株待兔", 缺字: [1, 3], 答案: ["株", "兔"], 意思: "比喻拘泥舊法，不知變通或妄想不勞而獲。" },
+      { 成語: "杯弓蛇影", 缺字: [1, 2], 答案: ["弓", "蛇"], 意思: "比喻疑神疑鬼，自相驚擾。" },
+      { 成語: "刻舟求劍", 缺字: [1, 3], 答案: ["舟", "劍"], 意思: "比喻拘泥成例，不懂得隨情勢改變。" },
+      { 成語: "掩耳盜鈴", 缺字: [1, 3], 答案: ["耳", "鈴"], 意思: "比喻自欺欺人。" },
+      { 成語: "指鹿為馬", 缺字: [1, 3], 答案: ["鹿", "馬"], 意思: "比喻故意顛倒是非，混淆黑白。" }
+    ];
+
+    const DISTRACTORS = "天地山水日月雲雨春秋東西南北忠孝仁義禮智信鳥魚竹梅蘭菊松石心口手足門火海林虎牛犬書詩琴棋";
+    const TOTAL_ROUNDS = 5;
+
+    const idiomRow = document.querySelector("#idiomRow");
+    const tilesEl = document.querySelector("#tiles");
+    const feedback = document.querySelector("#feedback");
+    const meaning = document.querySelector("#meaning");
+    const nextBtn = document.querySelector("#nextBtn");
+    const restartBtn = document.querySelector("#restartBtn");
+    const result = document.querySelector("#result");
+    const resultText = document.querySelector("#resultText");
+    const roundText = document.querySelector("#roundText");
+    const scoreText = document.querySelector("#scoreText");
+
+    let gameQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let filledSlots = 0;
+    let audioContext;
+    let pointerGhost = null;
+    let pointerTile = null;
+
+    function shuffle(items) {
+      const copied = [...items];
+      for (let i = copied.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copied[i], copied[j]] = [copied[j], copied[i]];
+      }
+      return copied;
+    }
+
+    function startGame() {
+      gameQuestions = shuffle(QUESTIONS).slice(0, TOTAL_ROUNDS);
+      currentIndex = 0;
+      score = 0;
+      result.classList.remove("show");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      filledSlots = 0;
+      const question = gameQuestions[currentIndex];
+      idiomRow.innerHTML = "";
+      tilesEl.innerHTML = "";
+      feedback.classList.remove("show");
+      roundText.textContent = `第 ${currentIndex + 1} / ${TOTAL_ROUNDS} 題`;
+      scoreText.textContent = `答對 ${score} 題`;
+
+      [...question.成語].forEach((char, index) => {
+        const answerOrder = question.缺字.indexOf(index);
+        if (answerOrder >= 0) {
+          const slot = document.createElement("div");
+          slot.className = "slot";
+          slot.textContent = "□";
+          slot.dataset.answer = question.答案[answerOrder];
+          slot.dataset.filled = "false";
+          slot.setAttribute("aria-label", `第 ${answerOrder + 1} 個空格`);
+          bindSlot(slot);
+          idiomRow.appendChild(slot);
+        } else {
+          const box = document.createElement("div");
+          box.className = "char-box";
+          box.textContent = char;
+          idiomRow.appendChild(box);
+        }
+      });
+
+      buildTiles(question).forEach((char, index) => {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.draggable = true;
+        tile.textContent = char;
+        tile.id = `tile-${currentIndex}-${index}`;
+        tile.dataset.char = char;
+        bindTile(tile);
+        tilesEl.appendChild(tile);
+      });
+    }
+
+    function buildTiles(question) {
+      const chars = [...question.答案];
+      const used = new Set(chars);
+      const pool = shuffle([...DISTRACTORS].filter((char) => !used.has(char)));
+      while (chars.length < 15 && pool.length) {
+        chars.push(pool.pop());
+      }
+      return shuffle(chars);
+    }
+
+    function bindSlot(slot) {
+      slot.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        if (slot.dataset.filled === "false") slot.classList.add("drag-over");
+      });
+
+      slot.addEventListener("dragleave", () => {
+        slot.classList.remove("drag-over");
+      });
+
+      slot.addEventListener("drop", (event) => {
+        event.preventDefault();
+        slot.classList.remove("drag-over");
+        const tileId = event.dataTransfer.getData("text/plain");
+        const tile = document.getElementById(tileId);
+        if (tile) tryPlaceTile(tile, slot);
+      });
+    }
+
+    function bindTile(tile) {
+      tile.addEventListener("dragstart", (event) => {
+        if (tile.classList.contains("correct")) {
+          event.preventDefault();
+          return;
+        }
+        tile.classList.add("dragging");
+        event.dataTransfer.setData("text/plain", tile.id);
+        event.dataTransfer.effectAllowed = "move";
+      });
+
+      tile.addEventListener("dragend", () => {
+        tile.classList.remove("dragging");
+      });
+
+      tile.addEventListener("pointerdown", startPointerDrag);
+    }
+
+    function tryPlaceTile(tile, slot) {
+      if (slot.dataset.filled === "true" || tile.classList.contains("correct")) return;
+
+      if (tile.dataset.char === slot.dataset.answer) {
+        slot.textContent = tile.dataset.char;
+        slot.dataset.filled = "true";
+        slot.classList.add("filled");
+        tile.classList.add("correct");
+        tile.draggable = false;
+        playBell();
+        filledSlots += 1;
+
+        if (filledSlots === 2) {
+          score += 1;
+          scoreText.textContent = `答對 ${score} 題`;
+          meaning.textContent = gameQuestions[currentIndex].意思;
+          feedback.classList.add("show");
+          nextBtn.textContent = currentIndex === TOTAL_ROUNDS - 1 ? "看總成績" : "下一題";
+        }
+        return;
+      }
+
+      flashWrong(tile);
+      flashWrong(slot);
+    }
+
+    function startPointerDrag(event) {
+      const tile = event.currentTarget;
+      if (tile.classList.contains("correct") || event.pointerType === "mouse") return;
+      event.preventDefault();
+
+      pointerTile = tile;
+      pointerTile.classList.add("pointer-dragging");
+      pointerGhost = tile.cloneNode(true);
+      pointerGhost.className = "tile floating-tile";
+      document.body.appendChild(pointerGhost);
+      moveGhost(event.clientX, event.clientY);
+
+      window.addEventListener("pointermove", movePointerDrag);
+      window.addEventListener("pointerup", endPointerDrag, { once: true });
+      window.addEventListener("pointercancel", cancelPointerDrag, { once: true });
+    }
+
+    function movePointerDrag(event) {
+      event.preventDefault();
+      moveGhost(event.clientX, event.clientY);
+      document.querySelectorAll(".slot").forEach((slot) => slot.classList.remove("drag-over"));
+      const slot = getSlotAt(event.clientX, event.clientY);
+      if (slot && slot.dataset.filled === "false") slot.classList.add("drag-over");
+    }
+
+    function endPointerDrag(event) {
+      const slot = getSlotAt(event.clientX, event.clientY);
+      cleanupPointerDrag();
+      if (slot && pointerTile) tryPlaceTile(pointerTile, slot);
+      pointerTile = null;
+    }
+
+    function cancelPointerDrag() {
+      cleanupPointerDrag();
+      pointerTile = null;
+    }
+
+    function cleanupPointerDrag() {
+      window.removeEventListener("pointermove", movePointerDrag);
+      document.querySelectorAll(".slot").forEach((slot) => slot.classList.remove("drag-over"));
+      if (pointerGhost) pointerGhost.remove();
+      if (pointerTile) pointerTile.classList.remove("pointer-dragging");
+      pointerGhost = null;
+    }
+
+    function moveGhost(x, y) {
+      if (!pointerGhost) return;
+      pointerGhost.style.left = `${x}px`;
+      pointerGhost.style.top = `${y}px`;
+    }
+
+    function getSlotAt(x, y) {
+      if (pointerGhost) pointerGhost.style.display = "none";
+      const element = document.elementFromPoint(x, y);
+      if (pointerGhost) pointerGhost.style.display = "";
+      return element ? element.closest(".slot") : null;
+    }
+
+    function flashWrong(element) {
+      element.classList.remove("wrong");
+      void element.offsetWidth;
+      element.classList.add("wrong");
+      window.setTimeout(() => element.classList.remove("wrong"), 200);
+    }
+
+    function playBell() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      audioContext = audioContext || new AudioContext();
+      const now = audioContext.currentTime;
+      const gain = audioContext.createGain();
+      gain.connect(audioContext.destination);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+
+      [880, 1320].forEach((frequency, index) => {
+        const oscillator = audioContext.createOscillator();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, now + index * 0.045);
+        oscillator.connect(gain);
+        oscillator.start(now + index * 0.045);
+        oscillator.stop(now + 0.42);
+      });
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (currentIndex === TOTAL_ROUNDS - 1) {
+        localStorage.setItem("cert_idiom", "true");
+        resultText.textContent = `總成績：${score} / ${TOTAL_ROUNDS}`;
+        result.classList.add("show");
+        return;
+      }
+      currentIndex += 1;
+      renderQuestion();
+    });
+
+    restartBtn.addEventListener("click", startGame);
+
+    startGame();
+  </script>
+</body>
+</html>
